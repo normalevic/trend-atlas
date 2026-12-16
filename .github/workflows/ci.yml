@@ -62,3 +62,46 @@ jobs:
           curl --retry 8 --retry-all-errors --retry-delay 1 --max-time 5 \
             --fail --silent --show-error http://127.0.0.1:4173/ -o /tmp/trend-atlas-demo.html
           grep -q '"preview":true' /tmp/trend-atlas-demo.html
+
+  deploy-demo:
+    if: github.repository == 'normalevic/trend-atlas' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://cdn.rinetix.net/trend-atlas/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run build:web
+      - run: npm run demo
+      - name: Publish and verify the demo
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          main=$(git ls-remote --exit-code origin refs/heads/main | cut -f 1)
+          if [ "$main" != "$GITHUB_SHA" ]; then
+            echo 'This commit is no longer the tip of main.'
+            exit 1
+          fi
+
+          printf '\n<!-- deployed-commit: %s -->\n' "$GITHUB_SHA" >> Trend-Atlas-Demo.html
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/trend-atlas-key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/trend-atlas-known-hosts"
+          ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/trend-atlas-known-hosts" \
+            -i "$RUNNER_TEMP/trend-atlas-key" trend-atlas-deploy@cdn.rinetix.net \
+            publish-demo < Trend-Atlas-Demo.html
+
+          curl --fail --silent --show-error --retry 3 --connect-timeout 10 --max-time 30 \
+            https://cdn.rinetix.net/trend-atlas/ -o "$RUNNER_TEMP/trend-atlas-public.html"
+          cmp Trend-Atlas-Demo.html "$RUNNER_TEMP/trend-atlas-public.html"

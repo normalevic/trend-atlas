@@ -95,7 +95,11 @@ On macOS, `./watch schedule install` sets up a `launchd` job to check every five
 
 ## Containers and deployment
 
-GitHub Actions builds and tests the project on pushes to `main` and on pull requests. The separate **Publish container image** workflow is manually triggered from `main`. It publishes `ghcr.io/normalevic/trend-atlas:sha-<commit>` using the workflow token. Deploy with the resulting image digest. The public demo link can be added here after deployment.
+GitHub Actions builds and tests the project on pushes to `main` and on pull requests. The separate **Publish container image** workflow is manually triggered from `main`. It publishes `ghcr.io/normalevic/trend-atlas:sha-<commit>` using the workflow token. Deploy with the resulting image digest.
+
+Every push to `main` deploys the [public demo](https://cdn.rinetix.net/trend-atlas/) after the test and container jobs pass. The deploy job builds the demo from the pushed commit, uploads the self-contained HTML over SSH, and compares it with the page served over HTTPS. Demo data is built in and incurs no Apify charges.
+
+The GitHub `production` environment has the `DEPLOY_SSH_KEY` secret and the `DEPLOY_KNOWN_HOSTS` variable. The server authorizes the deployment key only for the command in `deploy/publish-demo.sh`. Install that script as `/usr/local/libexec/trend-atlas-publish` and give the `trend-atlas-deploy` user write access to `/var/www/html/trend-atlas`. Nginx serves the published `index.html` from that directory.
 
 To try the same image locally:
 
