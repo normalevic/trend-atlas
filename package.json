@@ -1,0 +1,26 @@
+{
+  "name": "trend-atlas",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/main.ts serve",
+    "start:demo": "node src/main.ts serve-demo",
+    "collect": "node src/main.ts collect",
+    "demo": "node src/main.ts preview",
+    "test": "node --test test/*.test.ts",
+    "schedule": "node scripts/schedule.mjs",
+    "build:web": "vite build --config web/vite.config.ts",
+    "dev:web": "vite build --watch --config web/vite.config.ts"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.1"
+  }
+}

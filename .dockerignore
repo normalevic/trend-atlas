@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!src/
+!src/*.ts
+!web/
+!web/src/
+!web/src/**
+!web/index.html
+!web/vite.config.ts
+!web/favicon.svg
+!web/favicon-32.png
+!web/apple-touch-icon.png

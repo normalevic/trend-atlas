@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+for runtime in "${TREND_NODE:-}" "${NVM_BIN:-}/node" "$HOME"/.nvm/versions/node/v24*/bin/node "$(command -v node || true)"; do
+  [ -n "$runtime" ] && [ -x "$runtime" ] || continue
+  if "$runtime" -e 'process.exit(Number(process.versions.node.split(".")[0])>=24?0:1)' 2>/dev/null; then
+    case "${1:-serve}" in
+      schedule) shift; exec "$runtime" scripts/schedule.mjs "$@" ;;
+      most-liked) shift; exec "$runtime" src/main.ts most-liked "$@" ;;
+      test) exec "$runtime" --test test/*.test.ts ;;
+      *) exec "$runtime" src/main.ts "${1:-serve}" ;;
+    esac
+  fi
+done
+echo 'Node.js 24+ is required. Set its path with TREND_NODE.' >&2
+exit 1

@@ -1,0 +1,19 @@
+{
+  "region": "GB",
+  "topics": [
+    {
+      "name": "Home Coffee",
+      "keywords": ["home espresso", "pour over coffee", "coffee setup"],
+      "queriesPerDay": 2,
+      "minLikes": 1000,
+      "requiredTerms": ["coffee", "espresso", "pourover"],
+      "excludedTerms": ["giveaway"]
+    },
+    {
+      "name": "Balcony Gardening",
+      "keywords": ["balcony garden", "container gardening"],
+      "minLikes": 500,
+      "requiredTerms": ["garden", "gardening", "balconygarden"]
+    }
+  ]
+}

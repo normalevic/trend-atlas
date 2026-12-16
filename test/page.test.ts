@@ -1,0 +1,89 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { affectedCharts, likesPerDay, mergeGroups, topicGroups, type Issue } from '../web/src/feed.ts'
+import { age, caption, editionDate, handle, list } from '../web/src/format.ts'
+
+const day = 86400000
+const at = Date.UTC(2026, 11, 7, 6)
+const clip = (id: string, likes: number, daysOld: number) => ({
+  id, likes, views: likes * 10, published: at - daysOld * day,
+  url: 'https://www.tiktok.com/@maker_' + id + '/video/' + id, title: 'Clip ' + id + ' #travel',
+})
+const issue: Issue = {
+  day: '2026-12-07',
+  at,
+  sections: [{ topic: 'Travel' }, { topic: 'Sights' }, { topic: 'Comedy' }],
+  mostLiked: [
+    // Shared is found under Travel and Sights and must appear once in "All topics".
+    { topic: 'Travel', week: true, at, queries: ['road trip Europe'], videos: [clip('slow', 9000, 6), clip('fast', 5000, 1), clip('shared', 100, 2)] },
+    { topic: 'Sights', week: true, at, queries: ['castles in Europe'], videos: [clip('shared', 100, 2), clip('castle', 2000, 2)] },
+    { topic: 'Sights', week: false, at, queries: ['castles in Europe'], videos: [clip('old', 50000, 20)] },
+    { topic: 'Comedy', week: false, at, videos: [clip('joke', 300, 10)] },
+    { topic: 'AI videos', week: true, at, queries: ['sora ai'], videos: [] },
+  ],
+  ai: [{ market: 'US', monthly: [clip('robot', 80000, 3), clip('older-robot', 90000, 12)] }],
+}
+
+test('Topics follow the collector order, AI videos last, and keep a topic without a chart for the period', () => {
+  const groups = topicGroups(issue, 'week', 'likes', 'AI videos')
+  assert.deepEqual(groups.map((g) => g.topic), ['Travel', 'Sights', 'Comedy', 'AI videos'])
+  const comedy = groups.find((g) => g.topic === 'Comedy')!
+  assert.equal(comedy.missing, true)
+  assert.equal(comedy.cards.length, 0)
+  const ai = groups.find((g) => g.topic === 'AI videos')!
+  assert.deepEqual(ai.cards.map((c) => c.id), ['robot'], 'the week drops AI videos older than 7 days')
+  assert.deepEqual(ai.queries, ['sora ai'])
+  const month = topicGroups(issue, 'month', 'likes', 'AI videos')
+  assert.deepEqual(month.find((g) => g.topic === 'AI videos')!.cards.map((c) => c.id), ['older-robot', 'robot'])
+  assert.equal(month.find((g) => g.topic === 'Travel')!.missing, true)
+})
+
+test('Growth sorts by likes per day since publication, total likes by likes', () => {
+  const travel = (sort: 'likes' | 'velocity') => topicGroups(issue, 'week', sort, 'AI videos')[0].cards.map((c) => c.id)
+  assert.deepEqual(travel('likes'), ['slow', 'fast', 'shared'])
+  assert.deepEqual(travel('velocity'), ['fast', 'slow', 'shared'])
+  assert.equal(likesPerDay(clip('x', 1200, 0), at), 4800, 'a brand-new clip counts at least six hours')
+  assert.equal(likesPerDay({ ...clip('x', 1200, 1), published: null }, at), null)
+})
+
+test('All topics is one ranking with every video once', () => {
+  const groups = topicGroups(issue, 'week', 'likes', 'AI videos')
+  const all = mergeGroups(groups, 'likes')
+  assert.deepEqual(all.map((c) => c.id), ['robot', 'slow', 'fast', 'castle', 'shared'])
+  assert.equal(all.find((c) => c.id === 'shared')!.topic, 'Travel')
+})
+
+test('A partial collection names the charts it may have shortened', () => {
+  assert.deepEqual(affectedCharts([
+    { job: 'liked-t9-PAST_MONTH', message: 'Daily limit', topic: 'Comedy', period: 'month' },
+    { job: 'liked-ai-PAST_MONTH', message: 'Daily limit', topic: 'AI videos', period: 'month' },
+    { job: 'week-US', message: 'Daily limit' },
+  ]), ['Comedy (month)', 'AI videos (month)'])
+  assert.equal(list(['Comedy (month)', 'AI videos (month)']), 'Comedy (month) and AI videos (month)')
+})
+
+test('Card text: handle from the link, caption without hashtags, age and edition date', () => {
+  assert.equal(handle('https://www.tiktok.com/@lux_expat/video/1'), '@lux_expat')
+  assert.equal(handle('https://www.tiktok.com/video/1'), '')
+  assert.equal(caption('Moving to Luxembourg #expat #lux'), 'Moving to Luxembourg')
+  assert.equal(caption('#onlytags'), '#onlytags')
+  assert.equal(Array.from(caption('a'.repeat(200))).length, 110)
+  assert.equal(age(at - 3 * 3600000, at), '3h ago')
+  assert.equal(age(at - 3 * day, at), '3d ago')
+  assert.equal(editionDate('2026-12-07'), 'Dec 7, 2026')
+  assert.equal(editionDate('2026-12-07', false), 'Dec 7')
+})
+
+test('The built React bundle can be inlined into the page', () => {
+  const app = readFileSync('web/dist/app.js', 'utf8')
+  const template = readFileSync('web/index.html', 'utf8')
+  assert.ok(app.length > 1000, 'run npm run build:web')
+  assert.ok(!/<\/script|<!--/i.test(app), 'the bundle would end the inline script early')
+  for (const slot of ['/*APP_STYLE*/', '/*DATA*/', '/*APPLICATION*/', '/*FAVICON_SVG*/', '/*FAVICON_PNG*/', '/*TOUCH_ICON*/'])
+    assert.equal(template.split(slot).length, 2, slot)
+  assert.ok(readFileSync('web/favicon.svg', 'utf8').startsWith('<svg'))
+  for (const icon of ['web/favicon-32.png', 'web/apple-touch-icon.png'])
+    assert.ok(readFileSync(icon).subarray(1, 4).toString() === 'PNG', icon)
+  assert.ok(readFileSync('web/dist/app.css', 'utf8').includes('--primary-container'))
+})

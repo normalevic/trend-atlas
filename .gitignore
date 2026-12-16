@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+trend-atlas.config*.json
+!trend-atlas.config.example.json
+data/
+node_modules/
+web/dist/
+Trend-Atlas-Demo.html
+*.sqlite*
+*.log
+*.zip
+.DS_Store
