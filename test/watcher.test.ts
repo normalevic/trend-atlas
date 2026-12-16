@@ -125,11 +125,11 @@ test('CLI publishes an offline HTML and a dated JSON without embedding credentia
     writeFileSync(
       preload,
       `let query;
+    const created = Math.floor(Date.now() / 1000) - 3600;
     globalThis.fetch=async (url, opts) => {
       if(url.includes('/acts/')){query=JSON.parse(opts.body).keywords[0];return Response.json({data:{id:'r'+query}})}
       if(url.includes('/actor-runs/'))return Response.json({data:{status:'SUCCEEDED',defaultDatasetId:'ds',finishedAt:new Date().toISOString()}})
-      if(url.includes('/actor-runs/'))return Response.json({data:{status:'SUCCEEDED',defaultDatasetId:'ds',finishedAt:new Date().toISOString()}})
-      return Response.json([{id:'7654321987654321987',title:'</script><em>demo</em>',stats:{playCount:0},author:{uniqueId:'example'},searchKeyword:query}])
+      return Response.json([{id:'7654321987654321987',title:'</script><em>demo</em>',createTime:created,diggCount:2000,stats:{playCount:0},author:{uniqueId:'example'},searchKeyword:query}])
     }`,
     )
     const run = spawnSync(
@@ -149,6 +149,9 @@ test('CLI publishes an offline HTML and a dated JSON without embedding credentia
     const page = readFileSync(join(dir, 'index.html'), 'utf8')
     assert.ok(!page.includes('mock-secret-token'))
     assert.ok(!page.includes('</script><em>demo</em>'))
+    const payload = JSON.parse(page.match(/<script type="application\/json" id="payload">(.*?)<\/script>/s)![1])
+    const chart = payload.live[0].mostLiked.find((chart: { topic: string; week: boolean }) => chart.topic === 'Travel' && chart.week)
+    assert.equal(chart.videos[0].title, '</script><em>demo</em>')
     const day = new Date().toISOString().slice(0, 10)
     const report = JSON.parse(
       readFileSync(join(dir, 'archive', day + '.json'), 'utf8'),

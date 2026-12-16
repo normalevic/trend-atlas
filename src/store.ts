@@ -170,11 +170,10 @@ export function plans(provider: string, day: string, prev: Hit[], monthly = fals
       market: '',
       queries: [],
       videos,
-      cost: provider === 'apify' ? 1000 + 3700 * videos.length : 10000,
+      cost: 10000,
     })
   }
   for (const market of markets) {
-    const list = keywords(day, market)
     if (provider === 'apify') {
       const all = weeklyQueries(day, market)
       const names = [...new Set(all.map(q => q.topic))]
@@ -190,15 +189,15 @@ export function plans(provider: string, day: string, prev: Hit[], monthly = fals
       }
       continue
     }
-    const groups = provider === 'apify' ? [list] : list.map((q) => [q])
-    for (const [i, queries] of groups.entries())
+    for (const [i, query] of keywords(day, market).entries()) {
       jobs.push({
         key: 'search-' + market + '-' + i,
         market,
-        queries,
+        queries: [query],
         videos: [],
-        cost: provider === 'apify' ? 1000 + 6300 * queries.length : 10000,
+        cost: 10000,
       })
+    }
   }
   return jobs
 }

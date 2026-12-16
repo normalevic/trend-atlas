@@ -58,29 +58,16 @@ export const topics = [
     'réplique drôle',
   ],
 ]
-// Rotate one phrase per topic each day while retaining a baseline query.
-const weeklyTerms = {
-  US: [
-    ['weekend getaway','travel itinerary','budget travel','city break','road trip','solo travel','day trip'],
-    ['hidden gems','places worth visiting','free museums','underrated destinations','scenic viewpoints','walking tour','historic landmarks'],
-    ['life in Europe','European lifestyle','moving to Europe','European supermarkets','living in Europe','European public transport','European daily routine'],
-    ['expat life','living abroad','expat problems','making friends abroad','expat diaries','first year abroad','homesick abroad'],
-    ['culture shock','reverse culture shock','European culture shock','culture differences','things Europeans do','culture shock moments','culture shock abroad'],
-    ['city life','city commute','urban living','life without a car','city apartment','neighborhood guide','city morning routine'],
-    ['expat Luxembourg','moving to Luxembourg','Luxembourg city','cost of living Luxembourg','Luxembourg life','things to do in Luxembourg','working in Luxembourg'],
-    ['comedy skit','relatable comedy','POV skit','observational comedy','office humor','family skit','awkward moments'],
-  ],
-  FR: [
-    ['voyage','week-end en Europe','voyage pas cher','idée de week-end','road trip','itinéraire voyage','excursion à la journée'],
-    ['lieux insolites','endroits à visiter','musées gratuits','villages à visiter','points de vue','balade en ville','monuments historiques'],
-    ['vivre en Europe','vie en Europe','quotidien en Europe','supermarchés en Europe','partir vivre en Europe','transports en Europe','habitudes européennes'],
-    ['expatriation','vie à l’étranger','galères d’expat','se faire des amis à l’étranger','vie d’expat','première année à l’étranger','mal du pays'],
-    ['choc culturel','choc culturel inversé','différences culturelles','habitudes françaises','surprises culturelles','choc culturel en Europe','coutumes étrangères'],
-    ['vie urbaine','trajet en ville','vivre en ville','ville sans voiture','appartement en ville','visite de quartier','quotidien en ville'],
-    ['expat Luxembourg','vivre au Luxembourg','Luxembourg ville','frontalier Luxembourg','vie au Luxembourg','que faire au Luxembourg','travailler au Luxembourg'],
-    ['humour','sketch drôle','POV humour','humour du quotidien','humour au travail','sketch famille','moments gênants'],
-  ],
-}
+const frenchWeeklyTerms = [
+  ['voyage','week-end en Europe','voyage pas cher','idée de week-end','road trip','itinéraire voyage','excursion à la journée'],
+  ['lieux insolites','endroits à visiter','musées gratuits','villages à visiter','points de vue','balade en ville','monuments historiques'],
+  ['vivre en Europe','vie en Europe','quotidien en Europe','supermarchés en Europe','partir vivre en Europe','transports en Europe','habitudes européennes'],
+  ['expatriation','vie à l’étranger','galères d’expat','se faire des amis à l’étranger','vie d’expat','première année à l’étranger','mal du pays'],
+  ['choc culturel','choc culturel inversé','différences culturelles','habitudes françaises','surprises culturelles','choc culturel en Europe','coutumes étrangères'],
+  ['vie urbaine','trajet en ville','vivre en ville','ville sans voiture','appartement en ville','visite de quartier','quotidien en ville'],
+  ['expat Luxembourg','vivre au Luxembourg','Luxembourg ville','frontalier Luxembourg','vie au Luxembourg','que faire au Luxembourg','travailler au Luxembourg'],
+  ['humour','sketch drôle','POV humour','humour du quotidien','humour au travail','sketch famille','moments gênants'],
+]
 export const aiTopic = 'AI videos'
 // English most-liked searches, framed as repeatable formats in a European setting.
 // Each day uses four phrases per topic, so two days cover the whole list.
@@ -122,33 +109,11 @@ export function weeklyQueries(day: string, market: string) {
     queries.push(...aiQueries.map(query => ({ topic: aiTopic, query })))
     return queries
   }
-  const terms = market === 'US' ? weeklyTerms.US : weeklyTerms.FR
   const queries = keywords(day, market).flatMap((entry, i) => {
-    const phrase = terms[i][((turn % 7) + 7) % 7]
+    const phrase = frenchWeeklyTerms[i][((turn % 7) + 7) % 7]
     return [...new Set([phrase, entry.query.replace(/^#/, '')])].map(query => ({ topic: entry.topic, query }))
   })
-  if (market === 'US') {
-    // Keep broad searches last: the actor attributes duplicates to the first match.
-    const formats = [
-      ['national park', 'airport hacks', 'backpacking'],
-      ['camping trip', 'flight attendant', 'train travel'],
-      ['hiking trail', 'layover', 'cruise vlog'],
-      ['scenic drive', 'airport story', 'packing tips'],
-      ['national parks', 'overnight train', 'island hopping'],
-      ['backpacking trip', 'missed flight', 'cruise ship'],
-      ['road trip stops', 'airport hacks', 'train journey'],
-    ]
-    const phrases = [formats[((turn % 7) + 7) % 7][0], 'travel']
-    const existing = new Set(queries.map(q => q.query))
-    for (const query of phrases) {
-      if (!existing.has(query)) queries.push({ topic: 'Travel', query })
-      existing.add(query)
-    }
-  }
-  const aiTerms = market === 'US'
-    ? aiQueries
-    : ['vidéo générée par IA', 'videoia']
-  queries.push(...aiTerms.map(query => ({ topic: aiTopic, query })))
+  queries.push(...['vidéo générée par IA', 'videoia'].map(query => ({ topic: aiTopic, query })))
   return queries
 }
 // English-language search results only. FR stays in the word lists for older archives.
