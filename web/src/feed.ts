@@ -29,7 +29,6 @@ export type Issue = {
   at: number
   provider?: string
   configured?: boolean
-  cost?: number | null
   sections?: { topic: string }[]
   mostLiked?: Chart[]
   ai?: { market: string; monthly: Video[] }[]
@@ -41,6 +40,7 @@ export type Payload = {
   preview: boolean
   resolver?: boolean
   status: { day: string; issues?: Problem[] } | null
+  apifySpend: { month: string; usd: number } | null
   aiMinLikes: number
   aiTopic: string
   localTopic: string

@@ -8,6 +8,8 @@ import { VideoCard } from './components/VideoCard.tsx'
 
 const chartex = 'https://chartex.com/tiktok/sounds/24-hours/united-states'
 const whole = new Intl.NumberFormat('en-US')
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 3 })
+const month = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 // Closed notices are remembered in this browser. A notice for another day or other reasons is a new one.
 const closedKey = 'trend-atlas.closed-notices'
@@ -27,6 +29,7 @@ function linkedTopic(aiTopic: string) {
 
 export function App({ payload }: { payload: Payload }) {
   const issues = payload.preview ? payload.demo : payload.live
+  const apifySpend = payload.apifySpend
   const [day, setDay] = useState(issues[0]?.day ?? '')
   const [topic, setTopic] = useState(() => linkedTopic(payload.aiTopic) ?? ALL)
   const [period, setPeriod] = useState<Period>('week')
@@ -84,6 +87,12 @@ export function App({ payload }: { payload: Payload }) {
   return (
     <>
       <Header days={issues.map((i) => i.day)} day={issue?.day} onDay={show.day} chartex={chartex} retentionDays={payload.retentionDays ?? 0} />
+      {apifySpend && (
+        <p className="wrap apify-spend">
+          <span>Estimated Apify spend · {month.format(new Date(apifySpend.month + '-01T00:00:00Z'))}</span>
+          <strong>{dollars.format(apifySpend.usd)}</strong>
+        </p>
+      )}
       {payload.preview && open(notices.demo) && (
         <Notice tone="info" onClose={() => close(notices.demo)}>
           <strong>Demo mode:</strong> made-up videos and numbers.
@@ -143,7 +152,6 @@ export function App({ payload }: { payload: Payload }) {
             <span>
               {payload.preview ? 'Demo' : issue.provider} · {editionDate(issue.day)}
             </span>
-            {!payload.preview && issue.cost != null && <span>Spent this month: {issue.cost.toFixed(3)} USD (local estimate)</span>}
           </footer>
         </>
       ) : (

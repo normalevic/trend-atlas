@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { affectedCharts, likesPerDay, mergeGroups, topicGroups, type Issue } from '../web/src/feed.ts'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { renderDashboard } from '../src/dashboard.ts'
+import { database } from '../src/store.ts'
+import { affectedCharts, likesPerDay, mergeGroups, topicGroups, type Issue, type Payload } from '../web/src/feed.ts'
 import { age, caption, editionDate, handle, list } from '../web/src/format.ts'
 
 const day = 86400000
@@ -61,6 +65,38 @@ test('A partial collection names the charts it may have shortened', () => {
     { job: 'week-US', message: 'Daily limit' },
   ]), ['Comedy (month)', 'AI videos (month)'])
   assert.equal(list(['Comedy (month)', 'AI videos (month)']), 'Comedy (month) and AI videos (month)')
+})
+
+test('Apify spend uses this UTC month even when the displayed edition is older', () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'atlas-spend-'))
+  const source = { mode: 'live', dataDir } as const
+  const payload = (body: string): Payload => JSON.parse(body.match(/<script type="application\/json" id="payload">(.*?)<\/script>/s)![1])
+  const month = new Date().toISOString().slice(0, 7)
+  const start = month + '-01'
+  const previous = new Date(Date.parse(start) - day).toISOString().slice(0, 10)
+  try {
+    assert.deepEqual(payload(renderDashboard(source).body).apifySpend, { month, usd: 0 })
+    mkdirSync(join(dataDir, 'archive'))
+    writeFileSync(join(dataDir, 'archive', previous + '.json'), JSON.stringify({ ...issue, day: previous, cost: 9, aiDiscoveries: [] }))
+
+    const db = database(dataDir)
+    try {
+      const job = db.prepare('INSERT INTO jobs(day, provider, key, state, cost) VALUES(?,?,?,?,?)')
+      job.run(previous, 'apify', 'old', 'done', 9_000_000)
+      job.run(start, 'apify', 'finished', 'done', 42_000)
+      job.run(start, 'apify', 'reserved', 'pending', 8_000)
+      job.run(start, 'tikhub', 'other', 'done', 100_000)
+    } finally {
+      db.close()
+    }
+
+    const live = payload(renderDashboard(source).body)
+    assert.equal(live.live[0].day, previous)
+    assert.deepEqual(live.apifySpend, { month, usd: 0.05 })
+    assert.equal(payload(renderDashboard({ mode: 'demo' }).body).apifySpend, null)
+  } finally {
+    rmSync(dataDir, { recursive: true })
+  }
 })
 
 test('Card text: handle from the link, caption without hashtags, age and edition date', () => {

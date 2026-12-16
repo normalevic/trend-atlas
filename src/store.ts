@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync, writeFileSync, renameSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   aiTopic,
@@ -30,6 +30,24 @@ export function database(dir: string) {
   `)
   return db
 }
+
+function monthlyJobCost(db: DatabaseSync, month: string, provider: string) {
+  return Number(db.prepare('SELECT coalesce(sum(cost),0) AS total FROM jobs WHERE day LIKE ? AND provider=?')
+    .get(month + '%', provider)?.total)
+}
+
+export function currentApifySpend(dbPath: string) {
+  const month = isoDay(Date.now()).slice(0, 7)
+  if (!existsSync(dbPath)) return { month, usd: 0 }
+  const db = new DatabaseSync(dbPath, { readOnly: true })
+  try {
+    const hasJobs = db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='jobs'").get()
+    return { month, usd: hasJobs ? monthlyJobCost(db, month, 'apify') / 1e6 : 0 }
+  } finally {
+    db.close()
+  }
+}
+
 // Everything we store about a video (links, previews, counters, captions) is kept for 30 days.
 export const retentionDays = 30
 export const retentionCutoff = (day: string) => isoDay(Date.parse(day) - (retentionDays - 1) * dayMs)
@@ -351,10 +369,10 @@ export async function collect(
                 Math.min(7.13, Number.isFinite(configured) ? configured : 0),
               ) * 1e6,
             )
-      const month = day.slice(0, 7) + '%'
+      const month = day.slice(0, 7)
       // Apify rejected these starts before it created a run. Older versions kept the reservation.
       if (provider === 'apify') db.prepare(`UPDATE jobs SET cost=0 WHERE day LIKE ? AND provider='apify'
-        AND state='failed' AND run='' AND message='HTTP 402' AND cost>0`).run(month)
+        AND state='failed' AND run='' AND message='HTTP 402' AND cost>0`).run(month + '%')
       if (mostLiked === 'ai') {
         if (provider !== 'apify') throw Error('The monthly AI search needs Apify.')
         for (const market of markets) {
@@ -393,7 +411,7 @@ export async function collect(
       }
       if (expand) {
         if (provider !== 'apify') throw Error('The expanded search is available with Apify only.')
-        const existing = db.prepare("SELECT min(day) AS day FROM jobs WHERE day LIKE ? AND provider=? AND key LIKE 'expand-%' AND (state!='retryable' OR run!='')").get(month, provider)
+        const existing = db.prepare("SELECT min(day) AS day FROM jobs WHERE day LIKE ? AND provider=? AND key LIKE 'expand-%' AND (state!='retryable' OR run!='')").get(month + '%', provider)
         if (existing?.day && existing.day !== day) throw Error('The expanded search already ran this month on '+existing.day)
         const alternateDay = isoDay(Date.parse(day)+dayMs)
         for (const market of markets) {
@@ -402,14 +420,7 @@ export async function collect(
           jobs.push({ key:'expand-'+market, market,queries,videos:[],depth,cost:1000+7600*depth*queries.length })
         }
       }
-      const spent = () =>
-        Number(
-          db
-            .prepare(
-              'SELECT coalesce(sum(cost),0) AS total FROM jobs WHERE day LIKE ? AND provider=?',
-            )
-            .get(month, provider)?.total,
-        )
+      const spent = () => monthlyJobCost(db, month, provider)
       if (provider === 'apify' && !expand && !mostLiked && jobs.reduce((sum, job) => sum + job.cost, 0) > limit - spent()) {
         const dailyAi = (job: Job) => job.weekly && job.queries[0]?.topic === aiTopic
         jobs.sort((a, b) => Number(dailyAi(b)) - Number(dailyAi(a)))

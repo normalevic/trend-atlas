@@ -11,7 +11,7 @@ import { aiTopic, topics } from './model.ts'
 import { playResolver, servePlay } from './play.ts'
 import { applyMeasurements } from './refresh.ts'
 import { aiMinLikes, localTopic } from './selection.ts'
-import { archivedAiDiscoveries, retentionDays, topicSlug } from './store.ts'
+import { archivedAiDiscoveries, currentApifySpend, retentionDays, topicSlug } from './store.ts'
 import { resolverCdnHost, tiktokCdnHosts } from './urls.ts'
 
 type LiveDashboard = { mode: 'live'; dataDir: string; config?: TrendConfig }
@@ -29,8 +29,8 @@ function describeProblem(problem: { job: string; message: string }, config?: Tre
 }
 
 function displayEdition(issue: ArchivedEdition, ai: ReturnType<typeof aiCharts> = []) {
-  const { day, at, provider, cost, mostLiked, sections } = issue
-  return { day, at, provider, cost, mostLiked, configured: issue.configured === true, ai,
+  const { day, at, provider, mostLiked, sections } = issue
+  return { day, at, provider, mostLiked, configured: issue.configured === true, ai,
     sections: sections.map(({ topic }) => ({ topic })) }
 }
 
@@ -47,11 +47,11 @@ function liveDashboard({ dataDir, config }: LiveDashboard) {
   const current = readCollectionStatus(dataDir)
   const status = current && { ...current, issues: (current.issues ?? []).map(problem => describeProblem(problem, config)) }
   const live = editions.map(issue => displayEdition(issue, issue.configured ? [] : aiCharts(issue, editions)))
-  return { live, demo: [], status }
+  return { live, demo: [], status, apifySpend: currentApifySpend(dbPath) }
 }
 
 function demoDashboard() {
-  return { live: [], demo: demoEditions().map(issue => displayEdition(issue)), status: null }
+  return { live: [], demo: demoEditions().map(issue => displayEdition(issue)), status: null, apifySpend: null }
 }
 
 function checkBuild() {
@@ -64,8 +64,8 @@ export function renderDashboard(source: DashboardSource, enableResolver = false)
   checkBuild()
   const preview = source.mode === 'demo'
   const resolver = !preview && enableResolver
-  const { live, demo, status } = preview ? demoDashboard() : liveDashboard(source)
-  const payload = JSON.stringify({ aiMinLikes, aiTopic, localTopic, retentionDays, live, demo, preview, resolver, status })
+  const { live, demo, status, apifySpend } = preview ? demoDashboard() : liveDashboard(source)
+  const payload = JSON.stringify({ aiMinLikes, aiTopic, localTopic, retentionDays, live, demo, preview, resolver, status, apifySpend })
     .replaceAll('<', '\\u003c')
   const bundle = (name: string) => readFileSync(asset('dist/' + name), 'utf8').replace(/\r\n?/g, '\n')
   const png = (name: string) => 'data:image/png;base64,' + readFileSync(asset(name)).toString('base64')

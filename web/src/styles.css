@@ -101,6 +101,12 @@ button:disabled { cursor: not-allowed; }
 .chartex:hover { background: var(--surface-high); color: var(--primary); }
 .chartex:active { transform: scale(0.95); }
 
+.apify-spend {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 8px;
+  padding-block: 4px 8px; color: var(--on-surface-variant); font: 400 12px/16px var(--font-body);
+}
+.apify-spend strong { color: var(--on-surface); font-weight: 600; font-variant-numeric: tabular-nums; }
+
 /* Notices */
 .notice { background: var(--surface-low); border-block: 1px solid rgb(93 63 64 / 0.25); }
 .notice-row { display: flex; align-items: center; gap: 10px; padding-block: 8px; }

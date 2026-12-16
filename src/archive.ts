@@ -5,7 +5,7 @@ import type { collect } from './store.ts'
 type CollectedEdition = Awaited<ReturnType<typeof collect>>
 type CollectedChart = CollectedEdition['mostLiked'][number]
 type ArchivedChart = Pick<CollectedChart, 'at' | 'videos'> & Partial<Pick<CollectedChart, 'topic' | 'week' | 'queries'>>
-export type ArchivedEdition = Pick<CollectedEdition, 'day' | 'at' | 'provider' | 'cost' | 'sections'>
+export type ArchivedEdition = Pick<CollectedEdition, 'day' | 'at' | 'provider' | 'sections'>
   & Partial<Pick<CollectedEdition, 'configured' | 'aiSections' | 'aiDiscoveries'>>
   & { mostLiked?: ArchivedChart[] }
 
