@@ -51,7 +51,8 @@ function liveDashboard({ dataDir, config }: LiveDashboard) {
 }
 
 function demoDashboard() {
-  return { live: [], demo: demoEditions().map(issue => displayEdition(issue)), status: null, apifySpend: null }
+  const demo = demoEditions().map(issue => displayEdition(issue))
+  return { live: [], demo, status: null, apifySpend: { month: demo[0].day.slice(0, 7), usd: 0.42 } }
 }
 
 function checkBuild() {

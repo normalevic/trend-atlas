@@ -93,7 +93,8 @@ test('Apify spend uses this UTC month even when the displayed edition is older',
     const live = payload(renderDashboard(source).body)
     assert.equal(live.live[0].day, previous)
     assert.deepEqual(live.apifySpend, { month, usd: 0.05 })
-    assert.equal(payload(renderDashboard({ mode: 'demo' }).body).apifySpend, null)
+    const demo = payload(renderDashboard({ mode: 'demo' }).body)
+    assert.deepEqual(demo.apifySpend, { month: demo.demo[0].day.slice(0, 7), usd: 0.42 })
   } finally {
     rmSync(dataDir, { recursive: true })
   }

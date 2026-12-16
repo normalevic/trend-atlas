@@ -153,11 +153,6 @@ button:disabled { cursor: not-allowed; }
 }
 .pill[aria-pressed='true'] .pill-tag { background: rgb(0 79 88 / 0.12); color: #004f58; }
 
-/* On a desktop the topic row spans the whole screen. */
-@media (min-width: 1024px) {
-  .filters-row { max-width: none; }
-}
-
 /* The summary on the left, period and sort on the right; the toggles drop below it when there is no room. */
 .summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-block: 4px 10px; }
 .toggles { display: flex; flex-wrap: wrap; gap: 12px; flex-shrink: 0; margin-left: auto; }

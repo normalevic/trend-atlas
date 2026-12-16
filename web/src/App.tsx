@@ -89,7 +89,7 @@ export function App({ payload }: { payload: Payload }) {
       <Header days={issues.map((i) => i.day)} day={issue?.day} onDay={show.day} chartex={chartex} retentionDays={payload.retentionDays ?? 0} />
       {apifySpend && (
         <p className="wrap apify-spend">
-          <span>Estimated Apify spend · {month.format(new Date(apifySpend.month + '-01T00:00:00Z'))}</span>
+          <span>{payload.preview ? 'Example Apify spend' : 'Estimated Apify spend'} · {month.format(new Date(apifySpend.month + '-01T00:00:00Z'))}</span>
           <strong>{dollars.format(apifySpend.usd)}</strong>
         </p>
       )}
