@@ -38,6 +38,7 @@ export type Payload = {
   live: Issue[]
   demo: Issue[]
   preview: boolean
+  publicFeed?: boolean
   resolver?: boolean
   status: { day: string; issues?: Problem[] } | null
   apifySpend: { month: string; usd: number } | null

@@ -7,8 +7,37 @@ import './styles.css'
 // main.ts inlines the editions as JSON next to this bundle, so the page also works from file://.
 const payload: Payload = JSON.parse(document.getElementById('payload')?.textContent ?? '{}')
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App payload={payload} />
-  </StrictMode>,
-)
+const root = createRoot(document.getElementById('root')!)
+
+async function showDashboard() {
+  if (payload.publicFeed) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 8000)
+    try {
+      const response = await fetch('./feed.json', {
+        cache: 'no-store',
+        redirect: 'error',
+        signal: controller.signal,
+      })
+      if (response.status !== 204) {
+        if (!response.ok) throw Error('Public feed unavailable')
+        const { live, apifySpend } = await response.json() as Pick<Payload, 'live' | 'apifySpend'>
+        if (!Array.isArray(live)) throw Error('Invalid public feed')
+        Object.assign(payload, { live, apifySpend, preview: false })
+      }
+    } catch {
+      root.render(<main className="wrap page"><p role="alert">Trend Atlas is temporarily unavailable.</p></main>)
+      return
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
+  root.render(
+    <StrictMode>
+      <App payload={payload} />
+    </StrictMode>,
+  )
+}
+
+void showDashboard()

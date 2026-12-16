@@ -16,6 +16,9 @@
     "web/favicon.svg",
     "web/favicon-32.png",
     "web/apple-touch-icon.png",
+    "web/manifest.json",
+    "web/icon-192.png",
+    "web/icon-512.png",
     "trend-atlas.config.example.json",
     ".env.example",
     "THIRD_PARTY_NOTICES.md"

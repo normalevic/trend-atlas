@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { renderDashboard } from '../src/dashboard.ts'
+import { hostedPreview, renderDashboard } from '../src/dashboard.ts'
+import { hasApifyToken, publicFeed } from '../src/public-feed.ts'
 import { database } from '../src/store.ts'
 import { affectedCharts, likesPerDay, mergeGroups, topicGroups, type Issue, type Payload } from '../web/src/feed.ts'
 import { age, caption, editionDate, handle, list } from '../web/src/format.ts'
@@ -95,8 +96,37 @@ test('Apify spend uses this UTC month even when the displayed edition is older',
     assert.deepEqual(live.apifySpend, { month, usd: 0.05 })
     const demo = payload(renderDashboard({ mode: 'demo' }).body)
     assert.deepEqual(demo.apifySpend, { month: demo.demo[0].day.slice(0, 7), usd: 0.42 })
+
+    const envFile = join(dataDir, '.env')
+    assert.equal(hasApifyToken(envFile), false)
+    writeFileSync(envFile, 'APIFY_TOKEN="  "\n')
+    assert.equal(hasApifyToken(envFile), false)
+    writeFileSync(envFile, 'APIFY_TOKEN="example-private-token"\n')
+    assert.equal(hasApifyToken(envFile), true)
+    writeFileSync(join(dataDir, 'status.json'), JSON.stringify({ issues: [{ message: 'example-private-token' }] }))
+    const feed = publicFeed(dataDir)
+    assert.deepEqual(feed.apifySpend, { month, usd: 0.05 })
+    assert.equal(feed.live[0].day, previous)
+    assert.doesNotMatch(JSON.stringify(feed), /example-private-token/)
   } finally {
     rmSync(dataDir, { recursive: true })
+  }
+})
+
+test('Hosted preview carries the standalone app assets and only opts into the public feed when requested', () => {
+  const html = hostedPreview(true)
+  assert.match(html, /<link rel="manifest" href="\.\/manifest\.json">/)
+  assert.match(html, /"publicFeed":true/)
+  assert.match(hostedPreview(false), /"publicFeed":false/)
+  assert.doesNotMatch(renderDashboard({ mode: 'demo' }).body, /rel="manifest"/)
+  const pwa = new Map(Array.from(html.matchAll(/^<!-- pwa ([^ ]+) ([^ ]+) -->$/gm), ([, name, data]) => [name, Buffer.from(data, 'base64')]))
+  const manifest = JSON.parse(pwa.get('manifest.json')!.toString())
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.start_url, './')
+  for (const [file, size] of [['icon-192.png', 192], ['icon-512.png', 512]] as const) {
+    const png = pwa.get(file)!
+    assert.equal(png.readUInt32BE(16), size)
+    assert.equal(png.readUInt32BE(20), size)
   }
 })
 

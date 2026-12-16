@@ -160,7 +160,7 @@ export function App({ payload }: { payload: Payload }) {
           <div className="empty">
             <h2>No editions yet</h2>
             <p>The first edition appears after a collection run.</p>
-            <code>./watch collect</code>
+            {!payload.publicFeed && <code>./watch collect</code>}
           </div>
         </main>
       )}

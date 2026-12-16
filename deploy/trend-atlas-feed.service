@@ -1,0 +1,13 @@
+[Unit]
+Description=Trend Atlas public archive feed
+Requires=docker.service
+After=docker.service
+
+[Service]
+ExecStart=/usr/bin/docker run --rm --name trend-atlas-feed --network host --read-only --cap-drop=ALL --security-opt=no-new-privileges -e PORT=4174 -e TREND_ENV_FILE=/app/config/.env -e TREND_DATA_DIR=/app/data -v /etc/trend-atlas:/app/config:ro -v /var/lib/trend-atlas/data:/app/data trend-atlas-server serve-feed
+ExecStop=/usr/bin/docker stop trend-atlas-feed
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

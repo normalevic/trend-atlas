@@ -4,15 +4,17 @@ import { fileURLToPath } from 'node:url'
 import { editionFiles, readCollectionStatus, readEditions } from './archive.ts'
 import { loadConfig, type TrendConfig } from './config.ts'
 import { backupCovers, pruneCovers } from './covers.ts'
-import { publishDashboard, renderDashboard, serveDashboard } from './dashboard.ts'
+import { hostedPreview, publishDashboard, renderDashboard, serveDashboard } from './dashboard.ts'
 import { isoDay } from './model.ts'
 import { json, likedSearchCost } from './providers.ts'
+import { servePublicFeed } from './public-feed.ts'
 import { refresh, ytdlp } from './refresh.ts'
 import { atomic, collect, database, likedDepth, retentionCutoff } from './store.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const [, , command, argument] = process.argv
-if (command !== 'serve-demo' && command !== 'preview' && existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'))
+const envFile = resolve(root, process.env.TREND_ENV_FILE || '.env')
+if (!['serve-demo', 'preview', 'serve-feed'].includes(command) && existsSync(envFile)) process.loadEnvFile(envFile)
 const dir = resolve(process.env.TREND_DATA_DIR || join(root, 'data'))
 const configPath = resolve(root, process.env.TREND_CONFIG || 'trend-atlas.config.json')
 const archive = join(dir, 'archive')
@@ -107,7 +109,7 @@ async function probe() {
   console.log('Probe: ' + run.status + ' · ' + (Array.isArray(items) ? items.length : 0) + ' videos · $' + run.usageTotalUsd + ' · data/probe-kaito.json')
 }
 try {
-  const usesConfig = ['collect', 'due', 'serve', 'dashboard', 'config-check', 'expand', 'most-liked'].includes(command)
+  const usesConfig = ['collect', 'due', 'serve', 'serve-feed', 'dashboard', 'config-check', 'expand', 'most-liked'].includes(command)
   const config = usesConfig && (process.env.TREND_CONFIG || existsSync(configPath))
     ? loadConfig(configPath, process.env.TREND_SEARCH_REGION)
     : undefined
@@ -140,9 +142,16 @@ try {
       publishDashboard(dir, config)
       console.log(join(dir, 'index.html'))
       break
-    case 'preview':
-      writeFileSync(join(root, 'Trend-Atlas-Demo.html'), renderDashboard({ mode: 'demo' }).body)
+    case 'preview': {
+      const html = argument === '--hosted'
+        ? hostedPreview(process.env.TREND_PUBLIC_FEED === '1')
+        : renderDashboard({ mode: 'demo' }).body
+      writeFileSync(join(root, 'Trend-Atlas-Demo.html'), html)
       console.log('Trend-Atlas-Demo.html is ready')
+      break
+    }
+    case 'serve-feed':
+      servePublicFeed(envFile, dir, config, Number(process.env.PORT ?? 4174))
       break
     case 'serve-demo':
     case 'serve': {
@@ -154,7 +163,7 @@ try {
       break
     }
     default:
-      throw Error('Commands: serve, serve-demo, collect, due, refresh, config-check, dashboard, preview')
+      throw Error('Commands: serve, serve-demo, serve-feed, collect, due, refresh, config-check, dashboard, preview')
   }
 } catch (e) {
   console.error(e instanceof Error ? e.message : String(e))

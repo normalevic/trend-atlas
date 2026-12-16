@@ -16,8 +16,15 @@ import { resolverCdnHost, tiktokCdnHosts } from './urls.ts'
 
 type LiveDashboard = { mode: 'live'; dataDir: string; config?: TrendConfig }
 type DashboardSource = LiveDashboard | { mode: 'demo' }
+type RenderOptions = { enableResolver?: boolean; served?: boolean; publicFeed?: boolean }
 
 const asset = (name: string) => new URL('../web/' + name, import.meta.url)
+const installAssets: Record<string, string> = {
+  'manifest.json': 'application/manifest+json',
+  'apple-touch-icon.png': 'image/png',
+  'icon-192.png': 'image/png',
+  'icon-512.png': 'image/png',
+}
 
 function describeProblem(problem: { job: string; message: string }, config?: TrendConfig) {
   const match = /^(liked-(?:ai|topic-[a-z0-9-]+|config-[a-f0-9]{24}))-PAST_(WEEK|MONTH)$/.exec(problem.job)
@@ -34,7 +41,7 @@ function displayEdition(issue: ArchivedEdition, ai: ReturnType<typeof aiCharts> 
     sections: sections.map(({ topic }) => ({ topic })) }
 }
 
-function liveDashboard({ dataDir, config }: LiveDashboard) {
+export function liveDashboard({ dataDir, config }: LiveDashboard) {
   const archive = join(dataDir, 'archive')
   const editions = readEditions(archive, editionFiles(archive).sort().reverse())
   const dbPath = join(dataDir, 'watcher.sqlite')
@@ -61,12 +68,12 @@ function checkBuild() {
   }
 }
 
-export function renderDashboard(source: DashboardSource, enableResolver = false) {
+export function renderDashboard(source: DashboardSource, { enableResolver = false, served = false, publicFeed = false }: RenderOptions = {}) {
   checkBuild()
   const preview = source.mode === 'demo'
   const resolver = !preview && enableResolver
   const { live, demo, status, apifySpend } = preview ? demoDashboard() : liveDashboard(source)
-  const payload = JSON.stringify({ aiMinLikes, aiTopic, localTopic, retentionDays, live, demo, preview, resolver, status, apifySpend })
+  const payload = JSON.stringify({ aiMinLikes, aiTopic, localTopic, retentionDays, live, demo, preview, resolver, status, apifySpend, publicFeed })
     .replaceAll('<', '\\u003c')
   const bundle = (name: string) => readFileSync(asset('dist/' + name), 'utf8').replace(/\r\n?/g, '\n')
   const png = (name: string) => 'data:image/png;base64,' + readFileSync(asset(name)).toString('base64')
@@ -75,6 +82,8 @@ export function renderDashboard(source: DashboardSource, enableResolver = false)
   const hash = (value: string) => "'sha256-" + createHash('sha256').update(value).digest('base64') + "'"
   const cdns = [...tiktokCdnHosts, ...(resolver ? [resolverCdnHost] : [])].map(host => 'https://*.' + host).join(' ')
   const policy = `default-src 'none'; script-src ${hash(script)}; style-src ${hash(style)}; img-src 'self' data: ${cdns}; media-src 'self' ${cdns}; base-uri 'none'; form-action 'none'; object-src 'none'`
+    + (served ? "; manifest-src 'self'" : '')
+    + (publicFeed ? "; connect-src 'self'" : '')
   const parts: Record<string, string> = {
     APP_STYLE: style,
     DATA: payload,
@@ -82,7 +91,8 @@ export function renderDashboard(source: DashboardSource, enableResolver = false)
     CONTENT_POLICY: policy,
     FAVICON_SVG: 'data:image/svg+xml,' + encodeURIComponent(readFileSync(asset('favicon.svg'), 'utf8').trim()),
     FAVICON_PNG: png('favicon-32.png'),
-    TOUCH_ICON: png('apple-touch-icon.png'),
+    TOUCH_ICON: served ? './apple-touch-icon.png' : png('apple-touch-icon.png'),
+    APP_MANIFEST: served ? '<link rel="manifest" href="./manifest.json">' : '',
   }
   const template = readFileSync(asset('index.html'), 'utf8')
   // Substitute once so placeholder text inside a caption is preserved.
@@ -96,11 +106,19 @@ export function publishDashboard(dataDir: string, config?: TrendConfig) {
   renameSync(temp, join(dataDir, 'index.html'))
 }
 
+export function hostedPreview(publicFeed: boolean) {
+  const { body } = renderDashboard({ mode: 'demo' }, { served: true, publicFeed })
+  const assets = Object.keys(installAssets).map(name =>
+    '<!-- pwa ' + name + ' ' + readFileSync(asset(name)).toString('base64') + ' -->'
+  )
+  return body + '\n' + assets.join('\n') + '\n'
+}
+
 export function serveDashboard(source: DashboardSource, port: number, host: string, extraHosts: string[]) {
   const allowedHosts = new Set(['localhost', '127.0.0.1', ...extraHosts])
   const resolvePlay = source.mode === 'live' && host === '127.0.0.1' && allowedHosts.size === 2 ? playResolver() : null
   if (source.mode === 'live') checkBuild()
-  const demo = source.mode === 'demo' ? renderDashboard(source) : null
+  const demo = source.mode === 'demo' ? renderDashboard(source, { served: true }) : null
   const server = createServer((req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -116,6 +134,16 @@ export function serveDashboard(source: DashboardSource, port: number, host: stri
       return
     }
     const path = req.url ?? ''
+    const file = path.slice(1)
+    if (Object.hasOwn(installAssets, file)) {
+      try {
+        const content = readFileSync(asset(file))
+        res.writeHead(200, { 'Content-Type': installAssets[file] }).end(content)
+      } catch {
+        res.writeHead(404).end()
+      }
+      return
+    }
     if (resolvePlay && req.method === 'GET' && req.headers['sec-fetch-site'] !== 'cross-site' && path.startsWith('/play/')) {
       void servePlay(resolvePlay, path, res)
       return
@@ -137,7 +165,7 @@ export function serveDashboard(source: DashboardSource, port: number, host: stri
       return
     }
     try {
-      const { body, policy } = demo ?? renderDashboard(source, Boolean(resolvePlay))
+      const { body, policy } = demo ?? renderDashboard(source, { enableResolver: Boolean(resolvePlay), served: true })
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',

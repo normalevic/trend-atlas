@@ -101,6 +101,8 @@ Every push to `main` deploys the [public demo](https://cdn.rinetix.net/trend-atl
 
 The GitHub `production` environment has the `DEPLOY_SSH_KEY` secret and the `DEPLOY_KNOWN_HOSTS` variable. The server authorizes the deployment key only for the command in `deploy/publish-demo.sh`. Install that script as `/usr/local/libexec/trend-atlas-publish` and give the `trend-atlas-deploy` user write access to `/var/www/html/trend-atlas`. Nginx serves the published `index.html` from that directory.
 
+See the [Cloudflare deployment guide](deploy/README.md) for a protected origin, the optional public archive feed, and Home Screen installation.
+
 To try the same image locally:
 
 ```sh

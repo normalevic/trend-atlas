@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
-      url: https://cdn.rinetix.net/trend-atlas/
+      url: ${{ vars.DEPLOY_PUBLIC_URL || 'https://cdn.rinetix.net/trend-atlas/' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,11 +81,14 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit
       - run: npm run build:web
-      - run: npm run demo
+      - run: npm run demo -- --hosted
+        env:
+          TREND_PUBLIC_FEED: ${{ vars.DEPLOY_PUBLIC_URL && '1' || '0' }}
       - name: Publish and verify the demo
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_PUBLIC_URL: ${{ vars.DEPLOY_PUBLIC_URL || 'https://cdn.rinetix.net/trend-atlas/' }}
         run: |
           main=$(git ls-remote --exit-code origin refs/heads/main | cut -f 1)
           if [ "$main" != "$GITHUB_SHA" ]; then
@@ -102,6 +105,6 @@ jobs:
             -i "$RUNNER_TEMP/trend-atlas-key" trend-atlas-deploy@cdn.rinetix.net \
             publish-demo < Trend-Atlas-Demo.html
 
-          curl --fail --silent --show-error --retry 3 --connect-timeout 10 --max-time 30 \
-            https://cdn.rinetix.net/trend-atlas/ -o "$RUNNER_TEMP/trend-atlas-public.html"
+          curl --fail --silent --show-error --compressed --retry 3 --connect-timeout 10 --max-time 30 \
+            "$DEPLOY_PUBLIC_URL" -o "$RUNNER_TEMP/trend-atlas-public.html"
           cmp Trend-Atlas-Demo.html "$RUNNER_TEMP/trend-atlas-public.html"
