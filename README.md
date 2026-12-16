@@ -12,30 +12,36 @@ Define the topics you follow in a JSON file. Trend Atlas searches for recent vid
 
 ## Quick start
 
-Install [Node.js 24 or later](https://nodejs.org/). The commands below work on macOS and Linux. On Windows, use WSL or run `npm run start:demo`, `npm run collect`, and `npm start` in place of the corresponding `./watch` commands.
+Install [Node.js 24 or later](https://nodejs.org/), then run this from the parent folder where you want to install Trend Atlas.
+
+```sh
+npx --yes --ignore-scripts https://github.com/normalevic/trend-atlas/releases/download/v0.1.0/trend-atlas-0.1.0.tgz init trend-atlas --demo
+```
+
+Open [127.0.0.1:4173](http://127.0.0.1:4173). The demo uses built-in fictional videos and counters. You can try the topic filters, charts, and sorting without an account or provider requests. Use `Ctrl+C` to stop it, or omit `--demo` to install without starting a server.
+
+The installer works on macOS, Linux, and Windows with npm. It creates a new directory containing the prebuilt app, a blank `.env` template, and a sample `trend-atlas.config.json`. Choose a different directory name if the default already exists.
+
+For live results, set `APIFY_TOKEN` in `.env` using your [Apify account](https://console.apify.com/settings/integrations) and edit `trend-atlas.config.json`.
+
+```sh
+cd trend-atlas
+npm run config:check
+npm run collect
+npm start
+```
+
+### Build from source
 
 ```sh
 git clone https://github.com/normalevic/trend-atlas.git
 cd trend-atlas
 npm ci --ignore-scripts
 npm run build:web
-./watch serve-demo
+npm run start:demo
 ```
 
-Open [127.0.0.1:4173](http://127.0.0.1:4173) to try the dashboard with fictional data. The demo requires no account. Stop it with `Ctrl+C` before starting the live dashboard on the same port.
-
-```sh
-cp .env.example .env
-cp trend-atlas.config.example.json trend-atlas.config.json
-```
-
-Put your [Apify API token](https://console.apify.com/settings/integrations) in `.env` as `APIFY_TOKEN`. Edit the example topics in `trend-atlas.config.json`, then run:
-
-```sh
-./watch config-check
-./watch collect
-./watch serve
-```
+For a live source checkout, copy `.env.example` to `.env` and `trend-atlas.config.example.json` to `trend-atlas.config.json`. The bundled `./watch` commands are also available on macOS and Linux.
 
 ## Configure a topic
 
@@ -105,4 +111,4 @@ The container build copies only application files. Pull-request runs receive rea
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for bundled libraries.

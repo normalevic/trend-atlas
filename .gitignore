@@ -10,4 +10,5 @@ Trend-Atlas-Demo.html
 *.sqlite*
 *.log
 *.zip
+*.tgz
 .DS_Store

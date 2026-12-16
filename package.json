@@ -1,7 +1,25 @@
 {
   "name": "trend-atlas",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
+  "bin": "./bin/trend-atlas.mjs",
+  "files": [
+    "bin/trend-atlas.mjs",
+    "src/*.ts",
+    "scripts/schedule.mjs",
+    "watch",
+    "web/dist/app.js",
+    "web/dist/app.css",
+    "web/index.html",
+    "web/favicon.svg",
+    "web/favicon-32.png",
+    "web/apple-touch-icon.png",
+    "trend-atlas.config.example.json",
+    ".env.example",
+    "THIRD_PARTY_NOTICES.md"
+  ],
   "engines": {
     "node": ">=24.0.0"
   },
@@ -9,6 +27,7 @@
     "start": "node src/main.ts serve",
     "start:demo": "node src/main.ts serve-demo",
     "collect": "node src/main.ts collect",
+    "config:check": "node src/main.ts config-check",
     "demo": "node src/main.ts preview",
     "test": "node --test test/*.test.ts",
     "schedule": "node scripts/schedule.mjs",

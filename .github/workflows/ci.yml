@@ -30,6 +30,21 @@ jobs:
       - run: ./watch test
       - run: TREND_CONFIG=trend-atlas.config.example.json ./watch config-check
       - run: npm audit --audit-level=high
+      - name: Install the release tarball with npx
+        run: |
+          version=$(node -p "require('./package.json').version")
+          pack_dir=$(mktemp -d)
+          npm pack --ignore-scripts --pack-destination "$pack_dir"
+          cd "$pack_dir"
+          npx --offline --yes --ignore-scripts "./trend-atlas-$version.tgz" init 'Trend Atlas test'
+          if npx --offline --yes --ignore-scripts "./trend-atlas-$version.tgz" init 'Trend Atlas test'; then
+            exit 1
+          fi
+          cd 'Trend Atlas test'
+          grep -qx 'APIFY_TOKEN=' .env
+          test -x watch
+          test -s web/dist/app.js
+          npm run config:check
 
   container:
     runs-on: ubuntu-latest
