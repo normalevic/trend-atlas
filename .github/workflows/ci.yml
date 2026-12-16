@@ -41,9 +41,9 @@ jobs:
       - run: docker build --tag trend-atlas:ci .
       - name: Smoke test the demo container
         run: |
-          docker run --detach --rm --name trend-atlas --read-only --cap-drop=ALL \
+          docker run --detach --name trend-atlas --read-only --cap-drop=ALL \
             --security-opt=no-new-privileges -p 127.0.0.1:4173:4173 trend-atlas:ci
-          trap 'docker stop trend-atlas' EXIT
-          curl --retry 8 --retry-connrefused --retry-delay 1 --max-time 5 \
+          trap 'docker logs trend-atlas; docker stop trend-atlas' EXIT
+          curl --retry 8 --retry-all-errors --retry-delay 1 --max-time 5 \
             --fail --silent --show-error http://127.0.0.1:4173/ -o /tmp/trend-atlas-demo.html
           grep -q '"preview":true' /tmp/trend-atlas-demo.html
