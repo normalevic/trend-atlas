@@ -127,8 +127,7 @@ button:disabled { cursor: not-allowed; }
 .filters { position: sticky; top: var(--header-h); z-index: 30; background: var(--surface); border-bottom: 1px solid var(--line-soft); }
 .filters-row { padding-block: 8px 6px; }
 .pills {
-  /* One row, centered while it fits; once it overflows it starts at the left edge and scrolls. */
-  display: flex; gap: 8px; min-width: 0; justify-content: flex-start; justify-content: safe center;
+  display: flex; gap: 8px; min-width: 0; justify-content: flex-start;
   /* The padding leaves room for focus outlines, which the scroll container would clip. */
   overflow-x: auto; scrollbar-width: none; padding: 4px; margin-inline: -4px;
   scroll-padding-inline: 40px; /* a chip reached with Tab stops clear of the faded edge */
