@@ -8,6 +8,18 @@
 [![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-416140)](https://nodejs.org/)
 [![MIT license](https://img.shields.io/badge/license-MIT-385778)](LICENSE)
 
+**[Open the live demo](https://trend-atlas.conetech.co)** · fictional videos, no account needed. You can [install it as an app](#install-as-an-app) on your phone or computer.
+
+<details>
+<summary><strong>Preview</strong></summary>
+<br>
+<p align="center">
+  <img src="docs/preview.jpg" width="640" alt="Trend Atlas dashboard: topic filters, period and sort switches, and a grid of video cards with covers, views, and likes per day">
+  &nbsp;
+  <img src="docs/preview-mobile.jpg" width="180" alt="The same dashboard on a phone">
+</p>
+</details>
+
 Define the topics you follow in a JSON file. Trend Atlas searches for recent videos, filters the results, and keeps 30 days of editions on your machine. Switch between weekly and monthly charts, then sort by total likes or likes per day.
 
 ## Quick start
@@ -18,7 +30,7 @@ Install [Node.js 24 or later](https://nodejs.org/), then run this from the paren
 npx --yes --ignore-scripts https://github.com/normalevic/trend-atlas/releases/download/v0.1.0/trend-atlas-0.1.0.tgz init trend-atlas --demo
 ```
 
-Open [127.0.0.1:4173](http://127.0.0.1:4173). The demo uses built-in fictional videos and counters. You can try the topic filters, charts, and sorting without an account or provider requests. Use `Ctrl+C` to stop it, or omit `--demo` to install without starting a server.
+Open [127.0.0.1:4173](http://127.0.0.1:4173). The demo uses built-in fictional videos and counters: three short clips per topic with covers that play in the page. You can try the topic filters, charts, sorting, and playback without an account or provider requests. Use `Ctrl+C` to stop it, or omit `--demo` to install without starting a server.
 
 The installer works on macOS, Linux, and Windows with npm. It creates a new directory containing the prebuilt app, a blank `.env` template, and a sample `trend-atlas.config.json`. Choose a different directory name if the default already exists.
 
@@ -42,6 +54,18 @@ npm run start:demo
 ```
 
 For a live source checkout, copy `.env.example` to `.env` and `trend-atlas.config.example.json` to `trend-atlas.config.json`. The bundled `./watch` commands are also available on macOS and Linux.
+
+## Install as an app
+
+Trend Atlas is a Progressive Web App (PWA). When the dashboard is served over HTTPS, you can add it to your Home Screen or desktop and open it in its own window, without the browser's address bar, like a native app. The page ships a web app manifest with the name, dark theme colours, and 192 px and 512 px icons.
+
+| Device | How to install |
+| --- | --- |
+| iPhone and iPad | Open the demo in Safari, tap **Share**, then **Add to Home Screen**. Keep **Open as Web App** on. |
+| Android | Open the demo in Chrome, open the menu, then tap **Install app** or **Add to Home screen**. |
+| Desktop Chrome and Edge | Click the install icon in the address bar, or use the install option in the browser menu. |
+
+The app always loads the latest page from the server, so it needs a connection and stays up to date. Installation needs the page to be served over HTTPS, or from `127.0.0.1` on the same computer. A dashboard opened as a local file works in the browser but cannot be installed. See the [Cloudflare deployment guide](deploy/README.md) to host your own installable copy.
 
 ## Configure a topic
 
@@ -90,6 +114,7 @@ The default reservations are capped at **$0.35 per UTC day** and **$5 per calend
 | `./watch due` | Run daily collection after 06:00 UTC. Suitable for a local scheduler. |
 | `./watch refresh` | Update known video counters with optional `yt-dlp`, without using Apify. |
 | `./watch test` | Run the tests after building the frontend. The tests mock provider requests. |
+| `npm run demo:media` | Re-render the fictional demo clips and covers in `web/demo/` with `ffmpeg`. |
 
 On macOS, `./watch schedule install` sets up a `launchd` job to check every five minutes. On Linux, use a user timer or cron to invoke `watch due`. The dashboard estimates likes per day from publication time until two measurements are available. Collection history, covers, and counters are stored under `data/` and expire after 30 days. Current-month charge records last through the billing month.
 
@@ -97,7 +122,7 @@ On macOS, `./watch schedule install` sets up a `launchd` job to check every five
 
 GitHub Actions builds and tests the project on pushes to `main` and on pull requests. The separate **Publish container image** workflow is manually triggered from `main`. It publishes `ghcr.io/normalevic/trend-atlas:sha-<commit>` using the workflow token. Deploy with the resulting image digest.
 
-Every push to `main` deploys the [public demo](https://cdn.rinetix.net/trend-atlas/) after the test and container jobs pass. The deploy job builds the demo from the pushed commit, uploads the self-contained HTML over SSH, and compares it with the page served over HTTPS. Demo data is built in and incurs no Apify charges.
+Every push to `main` deploys the [public demo](https://trend-atlas.conetech.co) after the test and container jobs pass. The deploy job builds the demo from the pushed commit, uploads the self-contained HTML over SSH, and compares it with the page served over HTTPS. Demo data is built in and incurs no Apify charges.
 
 The GitHub `production` environment has the `DEPLOY_SSH_KEY` secret and the `DEPLOY_KNOWN_HOSTS` variable. The server authorizes the deployment key only for the command in `deploy/publish-demo.sh`. Install that script as `/usr/local/libexec/trend-atlas-publish` and give the `trend-atlas-deploy` user write access to `/var/www/html/trend-atlas`. Nginx serves the published `index.html` from that directory.
 
