@@ -1,7 +1,7 @@
 import { edition } from './store.ts'
 import { topics, markets, dayMs, isoDay } from './model.ts'
 
-const examples = [
+export const demoTitles = [
   [
     'A night train instead of a morning flight',
     'One day off in a small town',
@@ -50,7 +50,7 @@ export function demoEditions() {
         const hits = ids.map((id, n) => ({
           v: {
             id,
-            title: examples[i][n],
+            title: demoTitles[i][n],
             url: '',
             cover: 'demo:' + i + '-' + n,
             play: 'demo:' + i + '-' + n,
