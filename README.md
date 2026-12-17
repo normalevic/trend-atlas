@@ -114,7 +114,7 @@ The default reservations are capped at **$0.35 per UTC day** and **$5 per calend
 | `./watch due` | Run daily collection after 06:00 UTC. Suitable for a local scheduler. |
 | `./watch refresh` | Update known video counters with optional `yt-dlp`, without using Apify. |
 | `./watch test` | Run the tests after building the frontend. The tests mock provider requests. |
-| `npm run demo:media` | Re-render the fictional demo clips and covers in `web/demo/` with `ffmpeg`. |
+| `npm run demo:media` | Re-render the fictional demo covers in `web/demo/` with Playwright and Chrome. |
 
 On macOS, `./watch schedule install` sets up a `launchd` job to check every five minutes. On Linux, use a user timer or cron to invoke `watch due`. The dashboard estimates likes per day from publication time until two measurements are available. Collection history, covers, and counters are stored under `data/` and expire after 30 days. Current-month charge records last through the billing month.
 
