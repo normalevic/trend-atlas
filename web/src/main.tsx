@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
+import { attachDemoMedia } from './demo-media.ts'
 import type { Payload } from './feed.ts'
 import './styles.css'
 
@@ -31,6 +32,11 @@ async function showDashboard() {
     } finally {
       clearTimeout(timeout)
     }
+  }
+
+  if (payload.preview && payload.demoMedia) {
+    payload.demo = attachDemoMedia(payload.demo, payload.demoMedia)
+    delete payload.demoMedia
   }
 
   root.render(

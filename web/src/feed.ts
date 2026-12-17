@@ -37,6 +37,8 @@ export type Problem = { job: string; message: string; topic?: string; period?: P
 export type Payload = {
   live: Issue[]
   demo: Issue[]
+  // Base64 cover (jpg) and clip (mp4) per demo file, only on the demo page.
+  demoMedia?: Record<string, { cover: string; play: string }>
   preview: boolean
   publicFeed?: boolean
   resolver?: boolean

@@ -6,7 +6,7 @@ import { aiCharts } from './ai.ts'
 import { editionFiles, readCollectionStatus, readEditions, type ArchivedEdition } from './archive.ts'
 import { configSearchKey, type TrendConfig } from './config.ts'
 import { useLocalCovers } from './covers.ts'
-import { demoEditions } from './demo.ts'
+import { demoClips, demoEditions } from './demo.ts'
 import { aiTopic, topics } from './model.ts'
 import { playResolver, servePlay } from './play.ts'
 import { applyMeasurements } from './refresh.ts'
@@ -57,9 +57,15 @@ export function liveDashboard({ dataDir, config }: LiveDashboard) {
   return { live, demo: [], status, apifySpend: currentApifySpend(dbPath) }
 }
 
+// Fictional clips and covers are embedded so the demo stays one self-contained HTML file.
+function demoMedia() {
+  const base64 = (name: string) => readFileSync(asset('demo/' + name)).toString('base64')
+  return Object.fromEntries(demoClips().map(({ file }) => [file, { cover: base64(file + '.jpg'), play: base64(file + '.mp4') }]))
+}
+
 function demoDashboard() {
   const demo = demoEditions().map(issue => displayEdition(issue))
-  return { live: [], demo, status: null, apifySpend: { month: demo[0].day.slice(0, 7), usd: 0.42 } }
+  return { live: [], demo, demoMedia: demoMedia(), status: null, apifySpend: { month: demo[0].day.slice(0, 7), usd: 0.42 } }
 }
 
 function checkBuild() {
@@ -72,8 +78,8 @@ export function renderDashboard(source: DashboardSource, { enableResolver = fals
   checkBuild()
   const preview = source.mode === 'demo'
   const resolver = !preview && enableResolver
-  const { live, demo, status, apifySpend } = preview ? demoDashboard() : liveDashboard(source)
-  const payload = JSON.stringify({ aiMinLikes, aiTopic, localTopic, retentionDays, live, demo, preview, resolver, status, apifySpend, publicFeed })
+  const { live, demo, demoMedia, status, apifySpend } = preview ? demoDashboard() : { ...liveDashboard(source), demoMedia: undefined }
+  const payload = JSON.stringify({ aiMinLikes, aiTopic, localTopic, retentionDays, live, demo, demoMedia, preview, resolver, status, apifySpend, publicFeed })
     .replaceAll('<', '\\u003c')
   const bundle = (name: string) => readFileSync(asset('dist/' + name), 'utf8').replace(/\r\n?/g, '\n')
   const png = (name: string) => 'data:image/png;base64,' + readFileSync(asset(name)).toString('base64')
@@ -81,7 +87,7 @@ export function renderDashboard(source: DashboardSource, { enableResolver = fals
   const script = bundle('app.js')
   const hash = (value: string) => "'sha256-" + createHash('sha256').update(value).digest('base64') + "'"
   const cdns = [...tiktokCdnHosts, ...(resolver ? [resolverCdnHost] : [])].map(host => 'https://*.' + host).join(' ')
-  const policy = `default-src 'none'; script-src ${hash(script)}; style-src ${hash(style)}; img-src 'self' data: ${cdns}; media-src 'self' ${cdns}; base-uri 'none'; form-action 'none'; object-src 'none'`
+  const policy = `default-src 'none'; script-src ${hash(script)}; style-src ${hash(style)}; img-src 'self' data: ${cdns}; media-src 'self' ${preview ? 'blob: ' : ''}${cdns}; base-uri 'none'; form-action 'none'; object-src 'none'`
     + (served ? "; manifest-src 'self'" : '')
     + (publicFeed ? "; connect-src 'self'" : '')
   const parts: Record<string, string> = {

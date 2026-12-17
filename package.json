@@ -19,6 +19,8 @@
     "web/manifest.json",
     "web/icon-192.png",
     "web/icon-512.png",
+    "web/demo/*.mp4",
+    "web/demo/*.jpg",
     "trend-atlas.config.example.json",
     ".env.example",
     "THIRD_PARTY_NOTICES.md"
@@ -34,6 +36,7 @@
     "demo": "node src/main.ts preview",
     "test": "node --test test/*.test.ts",
     "schedule": "node scripts/schedule.mjs",
+    "demo:media": "node scripts/demo-media.mjs",
     "build:web": "vite build --config web/vite.config.ts",
     "dev:web": "vite build --watch --config web/vite.config.ts"
   },

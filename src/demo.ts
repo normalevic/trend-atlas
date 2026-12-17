@@ -35,6 +35,12 @@ const examples = [
     'Who ordered rain for Saturday',
   ],
 ]
+// One fictional clip per demo video: web/demo/<topic>-<slot>.mp4 and .jpg (scripts/demo-media.mjs).
+// Cards carry a `demo:` reference that the page swaps for the embedded file.
+export function demoClips() {
+  return topics.flatMap((_, topic) => [0, 1, 2].map(slot => ({ file: topic + '-' + slot, topic, slot })))
+}
+
 export function demoEditions() {
   const start = Date.UTC(2026, 11, 1, 6)
   function sample(at: number, day: number) {
@@ -46,6 +52,8 @@ export function demoEditions() {
             id,
             title: examples[i][n],
             url: '',
+            cover: 'demo:' + i + '-' + n,
+            play: 'demo:' + i + '-' + n,
             author: 'demo-' + n,
             track: n === 2 ? 'Morning rhythm' : 'Wait a minute · line',
             sound: n === 2 ? '2' : '1',
@@ -86,16 +94,19 @@ export function demoEditions() {
         p.hits[1].v.track = 'Morning rhythm'
       }
       const fresh = sample(at, offset + 1)
+      const freshIds = new Set<string>()
       for (const p of fresh) {
         for (const h of p.hits) {
           h.v.id += '99'
+          freshIds.add(h.v.id)
           h.v.views = Math.round(h.v.views / 3)
         }
         p.metrics = p.hits.map((h) => ({ id: h.v.id, views: h.v.views, at }))
       }
       const issue = edition(isoDay(at), 'demo', before, [...old, ...fresh], [], 0)
+      // Charts show a minimal set: the three clips of each topic, without the same-title repeats.
       const mostLiked = issue.sections.flatMap(section => [true, false].map(week => ({
-        topic: section.topic, at, week, queries: [], videos: section.weekly,
+        topic: section.topic, at, week, queries: [], videos: (section.weekly ?? []).filter(v => !freshIds.has(v.id)),
       })))
       return { ...issue, mostLiked }
     })
