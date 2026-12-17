@@ -8,6 +8,7 @@ import { hasApifyToken, publicFeed } from '../src/public-feed.ts'
 import { database } from '../src/store.ts'
 import { affectedCharts, likesPerDay, mergeGroups, topicGroups, type Issue, type Payload } from '../web/src/feed.ts'
 import { age, caption, editionDate, handle, list } from '../web/src/format.ts'
+import { attachDemoMedia } from '../web/src/demo-media.ts'
 
 const day = 86400000
 const at = Date.UTC(2026, 11, 7, 6)
@@ -153,4 +154,29 @@ test('The built React bundle can be inlined into the page', () => {
   for (const icon of ['web/favicon-32.png', 'web/apple-touch-icon.png'])
     assert.ok(readFileSync(icon).subarray(1, 4).toString() === 'PNG', icon)
   assert.ok(readFileSync('web/dist/app.css', 'utf8').includes('--primary-container'))
+})
+
+test('Demo page embeds a playable clip and cover for every demo video, and only the demo allows blob media', () => {
+  const html = hostedPreview(false)
+  assert.ok(Buffer.byteLength(html) < 4 * 1024 * 1024, 'the deploy script accepts at most 4 MiB')
+  const data: Payload = JSON.parse(html.match(/<script type="application\/json" id="payload">(.*?)<\/script>/s)![1])
+  const videos = data.demo.flatMap((issue) => issue.mostLiked!.flatMap((chart) => chart.videos))
+  assert.equal(new Set(videos.map((v) => v.id)).size, 24, 'three videos per topic')
+  for (const video of videos) {
+    const file = video.play!.slice('demo:'.length)
+    const media = data.demoMedia![file]
+    assert.equal(Buffer.from(media.play, 'base64').subarray(4, 8).toString(), 'ftyp', file)
+    assert.equal(Buffer.from(media.cover, 'base64').readUInt16BE(0), 0xffd8, file)
+  }
+  const [issue] = attachDemoMedia(data.demo, data.demoMedia!, (base64) => 'blob:' + base64.length)
+  const first = issue.mostLiked![0].videos[0]
+  assert.match(first.cover!, /^data:image\/jpeg;base64,/)
+  assert.match(first.play!, /^blob:\d+$/)
+  assert.match(html, /media-src 'self' blob: /)
+  const dataDir = mkdtempSync(join(tmpdir(), 'atlas-live-'))
+  try {
+    assert.doesNotMatch(renderDashboard({ mode: 'live', dataDir }).body, /blob:/)
+  } finally {
+    rmSync(dataDir, { recursive: true })
+  }
 })

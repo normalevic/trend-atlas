@@ -16,3 +16,6 @@
 !web/manifest.json
 !web/icon-192.png
 !web/icon-512.png
+!web/demo/
+!web/demo/*.mp4
+!web/demo/*.jpg

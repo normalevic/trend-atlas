@@ -23,6 +23,7 @@ const bundledFiles = [
 
 function install(directory) {
   const target = resolve(directory)
+  const demoFiles = readdirSync(join(root, 'web/demo')).filter(name => /\.(mp4|jpg)$/.test(name)).map(name => 'web/demo/' + name)
   const sourceFiles = readdirSync(join(root, 'src'), { withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith('.ts'))
     .map(entry => 'src/' + entry.name)
@@ -30,7 +31,7 @@ function install(directory) {
     .map(name => [name, scripts[name]]))
   const manifest = { name: 'trend-atlas-local', version, private: true, type, engines, scripts: localScripts }
   // Read every input first and create package.json last so an incomplete install cannot be started with npm.
-  const inputs = new Map([...bundledFiles, ...sourceFiles].map(name => [name, readFileSync(join(root, name))]))
+  const inputs = new Map([...bundledFiles, ...demoFiles, ...sourceFiles].map(name => [name, readFileSync(join(root, name))]))
   inputs.set('.env', readFileSync(join(root, '.env.example')))
   inputs.set('trend-atlas.config.json', readFileSync(join(root, 'trend-atlas.config.example.json')))
   inputs.set('.gitignore', '.env\n.env.*\ntrend-atlas.config*.json\ndata/\n*.sqlite*\n*.log\n')

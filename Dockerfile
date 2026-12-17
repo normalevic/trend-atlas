@@ -11,6 +11,7 @@ COPY src/ ./src/
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 COPY web/index.html web/favicon.svg web/favicon-32.png web/apple-touch-icon.png ./web/
 COPY web/manifest.json web/icon-192.png web/icon-512.png ./web/
+COPY web/demo/ ./web/demo/
 COPY --from=build /app/web/dist/ ./web/dist/
 RUN install -d -o node -g node /app/data
 USER node
